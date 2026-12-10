@@ -73,6 +73,8 @@ def test_strict_rubric():
     assert "at least 4 distinct color bands" in r and "3 bands is a 1" in r
     assert "at least 6 wave or foam marks" in r
     assert "lantern cap" in r and "starts at the lamp" in r
+    assert "smooth ovals or circles are not irregular" in r
+    assert "translucent" not in r
     assert "- cap:" in r and "- window:" in r and "clearly bigger than the lamp" in r
     assert "tower=<0-2> cap=<0-2> window=<0-2>" in agents.critic_instruction(SimpleNamespace(state={}))
 

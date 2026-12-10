@@ -57,7 +57,7 @@ Every round, the Critic SHALL reply with a SCORES line rating each rubric elemen
 - **THEN** its reply still contains a SCORES line and a one-sentence reason for stopping
 
 ### Requirement: Stop rubric
-The Critic SHALL score eight elements 0-2 (2 met, 1 partly met, 0 missing or wrong) against strict definitions the flat-shape tools can draw: tower (tapered, 3+ red stripes on white), cap (a black or very dark lantern housing at the top of the tower, wider than the top of the tower and clearly bigger than the lamp, so dark shows above the lamp and on both sides of it; the lamp is drawn on top of it), window (one small dark or lit-yellow window centered on the middle of the tower, about halfway up, clearly narrower than the tower), rocks (dark, several overlapping irregular shapes), lamp (bright spot drawn on the cap), beam (yellow wedge starting at the lamp), sea (6+ wave or foam marks spread across the sea), sky (sunset gradient of 4+ distinct color bands, blue to orange).
+The Critic SHALL score eight elements 0-2 (2 met, 1 partly met, 0 missing or wrong) against strict, drawable definitions: tower (tapered, 3+ red stripes on white), cap (dark housing wider than the tower top and bigger than the lamp), window (small, centered, halfway up), rocks (3+ overlapping jagged polygons), lamp (bright spot on the cap), beam (yellow wedge from the lamp), sea (6+ wave marks), sky (4+ bands, blue to orange).
 
 #### Scenario: Four-band sunset sky is accepted
 - **WHEN** the sky shows four distinct horizontal bands going from deep blue to orange
@@ -82,6 +82,14 @@ The Critic SHALL score eight elements 0-2 (2 met, 1 partly met, 0 missing or wro
 #### Scenario: Off-center window
 - **WHEN** the window sits near the top or the edge of the tower
 - **THEN** the Critic scores window at most 1
+
+#### Scenario: Window as wide as the tower
+- **WHEN** the window takes up most of the tower's width
+- **THEN** the Critic scores window at most 1
+
+#### Scenario: Oval rocks are not irregular
+- **WHEN** the rocks are made of overlapping ellipses or circles with smooth outlines
+- **THEN** the Critic scores rocks at most 1
 
 ### Requirement: Shared round history
 After each round, the system SHALL record the round number, the Painter's summary, the Critic's critique and the Critic's scores, and SHALL keep only the 3 most recent rounds. Both agents' instructions SHALL include this history, oldest first, and state that the current image takes precedence over the history. The Critic's copy SHALL leave out the Painter's ELEMENTS coordinate lines, so the Critic judges where elements are from the image alone.

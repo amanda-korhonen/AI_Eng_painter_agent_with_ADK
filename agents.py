@@ -32,7 +32,8 @@ The drawing is made only of flat-color shapes, so judge against what such shapes
   drawn on top of it (a dark shape no bigger than the lamp is a 1)
 - window: one small dark or lit-yellow window centered on the middle of the tower, about halfway up,
   clearly narrower than the tower (near the top or the edge is a 1)
-- rocks: dark rocks under the tower built from several overlapping irregular shapes (not one block)
+- rocks: dark rocks under the tower built from at least 3 overlapping irregular polygons with jagged or
+  uneven edges; smooth ovals or circles are not irregular (rocks made mostly of ovals, or one block, are a 1)
 - lamp: a bright yellow/white spot drawn on the cap at the top of the tower
 - beam: a yellow wedge that starts at the lamp and widens into the sky
 - sea: at least 6 wave or foam marks spread across the whole sea (3 lines is a 1)
