@@ -1,0 +1,42 @@
+schema: spec-driven
+
+context: |
+  Full assignment brief: assignment_3.md (local only, gitignored).
+  Painter + Critic multi-agent drawing system built on Google ADK.
+  Pinned: Python >=3.11, google-adk==2.14.1, litellm==1.109.1 (requirements.txt).
+  Model: Lehmus AI Gemma 4 31B via LiteLlm("openai/<model id>", api_base, api_key from .env); never commit secrets.
+  Agents must be ADK LlmAgent instances; rounds orchestrated by ADK (LoopAgent max_iterations=30 or Workflow), no manual Python loops calling the runner.
+  Canvas 200x200; Painter has >=3 multi-pixel drawing tools; save round_001.png, round_002.png, ... each round.
+  Painter and Critic both receive the actual rendered image (types.Part inline_data); Critic stops via exit_loop.
+  Deliverables: README (subject prompt, design pattern + tool choices, run steps, observations), full conversation log, all round images.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
