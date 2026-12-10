@@ -1,7 +1,8 @@
 """200x200 drawing canvas and the Painter's drawing tools.
 
 Coordinates: origin (0, 0) is the top-left corner, x grows to the right,
-y grows downward, valid range 0..199. Colors are hex strings like "#1e90ff".
+y grows downward, valid range 0..199. Colors are hex strings like "#1e90ff", or "#rrggbbaa" where the last two
+digits set opacity (00 transparent .. ff opaque) and blend with what is below.
 """
 import io
 import os
@@ -10,7 +11,7 @@ import re
 from PIL import Image, ImageDraw
 
 SIZE = 200
-_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 _img = Image.new("RGB", (SIZE, SIZE), "white")
 
 
@@ -32,10 +33,16 @@ def _error(msg: str) -> dict:
     return {"status": "error", "message": msg}
 
 
-def _check_color(color: str):
-    if not isinstance(color, str) or not _HEX.match(color):
-        return _error(f"Invalid color {color!r}: use a hex string like '#ff8800'.")
-    return None
+def _parse_color(color):
+    """Return (color, None) or (None, error). Strips quotes models sometimes wrap around the value."""
+    if isinstance(color, str):
+        color = color.strip().strip("\"'").strip()
+        if _HEX.match(color):
+            return color, None
+    return None, _error(
+        f"Invalid color {color!r}: use '#rrggbb' like '#ff8800', "
+        "or '#rrggbbaa' like '#ff880080' for a translucent color."
+    )
 
 
 def draw_rectangle(x1: int, y1: int, x2: int, y2: int, color: str) -> dict:
@@ -45,9 +52,10 @@ def draw_rectangle(x1: int, y1: int, x2: int, y2: int, color: str) -> dict:
     Args:
         x1, y1: one corner (0..199, origin top-left, y downward).
         x2, y2: the opposite corner.
-        color: hex color like "#cc0000".
+        color: hex color like "#cc0000", or "#rrggbbaa" for opacity (e.g. "#ffff0080" = half-transparent yellow).
     """
-    if err := _check_color(color):
+    color, err = _parse_color(color)
+    if err:
         return err
     try:
         xs, ys = sorted((float(x1), float(x2))), sorted((float(y1), float(y2)))
@@ -55,7 +63,7 @@ def draw_rectangle(x1: int, y1: int, x2: int, y2: int, color: str) -> dict:
         return _error("Coordinates must be numbers.")
     if xs[1] < 0 or ys[1] < 0 or xs[0] > SIZE - 1 or ys[0] > SIZE - 1:
         return {"status": "ok", "note": "rectangle is fully off-canvas; nothing drawn"}
-    ImageDraw.Draw(_img).rectangle(
+    ImageDraw.Draw(_img, "RGBA").rectangle(
         [_clip(xs[0]), _clip(ys[0]), _clip(xs[1]), _clip(ys[1])], fill=color
     )
     return {"status": "ok"}
@@ -68,9 +76,10 @@ def draw_ellipse(cx: int, cy: int, rx: int, ry: int, color: str) -> dict:
     Args:
         cx, cy: centre (0..199, origin top-left, y downward).
         rx, ry: radii in pixels, must be >= 1.
-        color: hex color like "#ffee88".
+        color: hex color like "#ffee88", or "#rrggbbaa" for opacity (e.g. "#ffff0080" = half-transparent yellow).
     """
-    if err := _check_color(color):
+    color, err = _parse_color(color)
+    if err:
         return err
     try:
         cx, cy, rx, ry = float(cx), float(cy), float(rx), float(ry)
@@ -79,7 +88,7 @@ def draw_ellipse(cx: int, cy: int, rx: int, ry: int, color: str) -> dict:
     if rx < 1 or ry < 1:
         return _error("Radii rx and ry must be >= 1.")
     # Pillow clips drawing to the image, so off-canvas parts are simply dropped.
-    ImageDraw.Draw(_img).ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=color)
+    ImageDraw.Draw(_img, "RGBA").ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=color)
     return {"status": "ok"}
 
 
@@ -90,9 +99,10 @@ def draw_line(x1: int, y1: int, x2: int, y2: int, width: int, color: str) -> dic
     Args:
         x1, y1, x2, y2: end points (0..199, origin top-left, y downward).
         width: thickness in pixels, must be >= 1 (try 2-6).
-        color: hex color like "#ffffff".
+        color: hex color like "#ffffff", or "#rrggbbaa" for opacity (e.g. "#ffff0080" = half-transparent yellow).
     """
-    if err := _check_color(color):
+    color, err = _parse_color(color)
+    if err:
         return err
     try:
         pts = [float(x1), float(y1), float(x2), float(y2)]
@@ -101,7 +111,7 @@ def draw_line(x1: int, y1: int, x2: int, y2: int, width: int, color: str) -> dic
         return _error("Coordinates and width must be numbers.")
     if width < 1:
         return _error("width must be >= 1.")
-    ImageDraw.Draw(_img).line(pts, fill=color, width=width)
+    ImageDraw.Draw(_img, "RGBA").line(pts, fill=color, width=width)
     return {"status": "ok"}
 
 
@@ -111,9 +121,10 @@ def draw_polygon(points: list[list[int]], color: str) -> dict:
     Use for the tapered tower, roof/lantern cap, the light beam triangle, rocks, mountains.
     Args:
         points: at least 3 [x, y] pairs (0..199, origin top-left, y downward).
-        color: hex color like "#fff2a8".
+        color: hex color like "#fff2a8", or "#rrggbbaa" for opacity (e.g. "#ffff0080" = half-transparent yellow).
     """
-    if err := _check_color(color):
+    color, err = _parse_color(color)
+    if err:
         return err
     try:
         pts = [(float(p[0]), float(p[1])) for p in points]
@@ -121,7 +132,7 @@ def draw_polygon(points: list[list[int]], color: str) -> dict:
         return _error("points must be a list of [x, y] number pairs.")
     if len(pts) < 3:
         return _error("A polygon needs at least 3 points.")
-    ImageDraw.Draw(_img).polygon(pts, fill=color)
+    ImageDraw.Draw(_img, "RGBA").polygon(pts, fill=color)
     return {"status": "ok"}
 
 

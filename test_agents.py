@@ -12,7 +12,7 @@ def run_rounds(state, rounds):
     for r in rounds:
         state["round"] = r
         state["painter_summary"] = f"summary {r}\nELEMENTS: TOWER x9{r}"
-        state["critique"] = f"SCORES: tower={r % 3} rocks=1 lamp=2 beam=2 sea=1 sky=1\nWHAT WORKS WELL:\n- r{r}"
+        state["critique"] = f"SCORES: tower={r % 3} cap=2 window=1 rocks=1 lamp=2 beam=2 sea=1 sky=1\nWHAT WORKS WELL:\n- r{r}"
         agents.record_round(state)
 
 
@@ -20,7 +20,7 @@ def test_history_keeps_last_three():
     state = {}
     run_rounds(state, [1, 2, 3, 4])
     assert [h["round"] for h in state["history"]] == [2, 3, 4]
-    assert state["history"][-1]["scores"] == "tower=1 rocks=1 lamp=2 beam=2 sea=1 sky=1"
+    assert state["history"][-1]["scores"] == "tower=1 cap=2 window=1 rocks=1 lamp=2 beam=2 sea=1 sky=1"
     assert "ELEMENTS:" in state["history"][-1]["painter_summary"]
 
 
@@ -64,6 +64,8 @@ def test_instructions_include_only_last_three():
         assert "The current image is the truth" in text
     assert "round 6 of at most 30" in p
     assert "exit_loop" in c and "plateau" in c and "SCORES:" in c
+    assert "ELEMENTS: TOWER x95" in p and "ELEMENTS: TOWER" not in c  # Critic sees no coordinate lists
+    assert "summary 5" in c
 
 
 def test_strict_rubric():
@@ -71,6 +73,8 @@ def test_strict_rubric():
     assert "at least 4 distinct color bands" in r and "3 bands is a 1" in r
     assert "at least 6 wave or foam marks" in r
     assert "lantern cap" in r and "starts at the lamp" in r
+    assert "- cap:" in r and "- window:" in r and "clearly bigger than the lamp" in r
+    assert "tower=<0-2> cap=<0-2> window=<0-2>" in agents.critic_instruction(SimpleNamespace(state={}))
 
 
 def test_critic_view_hides_painter_summary():

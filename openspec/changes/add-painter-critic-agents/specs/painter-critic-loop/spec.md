@@ -50,14 +50,14 @@ Every round, the Critic SHALL reply with a SCORES line rating each rubric elemen
 
 #### Scenario: Feedback format
 - **WHEN** the Critic does not stop the process
-- **THEN** its reply contains a SCORES line covering all six rubric elements and the three labeled sections
+- **THEN** its reply contains a SCORES line covering all eight rubric elements and the three labeled sections
 
 #### Scenario: Scores on the stopping round
 - **WHEN** the Critic stops the process
 - **THEN** its reply still contains a SCORES line and a one-sentence reason for stopping
 
 ### Requirement: Stop rubric
-The Critic SHALL score six elements 0-2 (2 met, 1 partly met, 0 missing or wrong) against strict definitions the flat-shape tools can draw: tower (tapered, 3+ red stripes on white, dark lantern cap), rocks (dark, several overlapping irregular shapes), lamp (bright spot inside the lantern), beam (yellow wedge starting at the lamp), sea (6+ wave or foam marks spread across the sea), sky (sunset gradient of 4+ distinct color bands, blue to orange).
+The Critic SHALL score eight elements 0-2 (2 met, 1 partly met, 0 missing or wrong) against strict definitions the flat-shape tools can draw: tower (tapered, 3+ red stripes on white), cap (a black or very dark lantern housing at the top of the tower, wider than the top of the tower and clearly bigger than the lamp, so dark shows above the lamp and on both sides of it; the lamp is drawn on top of it), window (one small dark or lit-yellow window centered on the middle of the tower, about halfway up, clearly narrower than the tower), rocks (dark, several overlapping irregular shapes), lamp (bright spot drawn on the cap), beam (yellow wedge starting at the lamp), sea (6+ wave or foam marks spread across the sea), sky (sunset gradient of 4+ distinct color bands, blue to orange).
 
 #### Scenario: Four-band sunset sky is accepted
 - **WHEN** the sky shows four distinct horizontal bands going from deep blue to orange
@@ -71,12 +71,28 @@ The Critic SHALL score six elements 0-2 (2 met, 1 partly met, 0 missing or wrong
 - **WHEN** the sea has only three wave lines
 - **THEN** the Critic scores sea at most 1
 
+#### Scenario: Missing cap is caught
+- **WHEN** the tower has its stripes and lamp but nothing dark above the lamp
+- **THEN** the Critic scores cap 0 and does not stop
+
+#### Scenario: Undersized cap
+- **WHEN** the dark shape behind the lamp is no bigger than the lamp, with no dark visible above it
+- **THEN** the Critic scores cap at most 1
+
+#### Scenario: Off-center window
+- **WHEN** the window sits near the top or the edge of the tower
+- **THEN** the Critic scores window at most 1
+
 ### Requirement: Shared round history
-After each round, the system SHALL record the round number, the Painter's summary, the Critic's critique and the Critic's scores, and SHALL keep only the 3 most recent rounds. Both agents' instructions SHALL include this history, oldest first, and state that the current image takes precedence over the history.
+After each round, the system SHALL record the round number, the Painter's summary, the Critic's critique and the Critic's scores, and SHALL keep only the 3 most recent rounds. Both agents' instructions SHALL include this history, oldest first, and state that the current image takes precedence over the history. The Critic's copy SHALL leave out the Painter's ELEMENTS coordinate lines, so the Critic judges where elements are from the image alone.
 
 #### Scenario: History holds the last three rounds
 - **WHEN** round 6 starts
 - **THEN** both agents' instructions include the entries for rounds 3, 4 and 5 and no earlier rounds
+
+#### Scenario: Critic history has no coordinate lists
+- **WHEN** a recorded Painter summary ends with an ELEMENTS line
+- **THEN** the Painter's instruction includes that line and the Critic's instruction does not
 
 #### Scenario: Early rounds
 - **WHEN** round 1 starts
@@ -100,7 +116,7 @@ At the end of each turn, the Painter SHALL reply with a short summary of what it
 The run SHALL end when the Critic invokes the framework's loop-exit tool, or after 30 rounds, whichever comes first. The Critic itself SHALL decide to stop. It SHALL call the exit tool when every rubric element scores 2, or when the history shows no score improving over the last 2 rounds and every element scores at least 1.
 
 #### Scenario: All elements good enough
-- **WHEN** the Critic scores all six rubric elements 2
+- **WHEN** the Critic scores all eight rubric elements 2
 - **THEN** it calls the exit tool in that round
 
 #### Scenario: Plateau

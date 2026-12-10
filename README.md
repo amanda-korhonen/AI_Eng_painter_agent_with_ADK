@@ -30,6 +30,7 @@ Then:
 ```bash
 python main.py          # full run: until the Critic stops, or 30 rounds
 python test_canvas.py   # offline unit tests for the drawing tools
+python test_agents.py   # offline tests for the history, rubric and Critic view
 ```
 
 Outputs go to `output/`: `round_001.png`, `round_002.png`, … (one per round) and `conversation_log.txt` (the full Painter/Critic transcript, also printed to the console). Each new run deletes the previous run's `round_*.png` files so that the progression is never mixed with an older run. A round takes a few minutes with this model.
@@ -42,6 +43,7 @@ Outputs go to `output/`: `round_001.png`, `round_002.png`, … (one per round) a
 | `agents.py` | The model, Painter and Critic `LlmAgent`s, callbacks, and `root_agent` (a `LoopAgent`) |
 | `main.py` | Loads `.env`, makes one `Runner.run_async` call, logs every event |
 | `test_canvas.py` | Plain-assert tests for the canvas (also runs under pytest) |
+| `test_agents.py` | Plain-assert tests for the shared history, the instructions and the Critic's view (no network) |
 
 ## Design decisions
 
@@ -66,7 +68,7 @@ Outputs go to `output/`: `round_001.png`, `round_002.png`, … (one per round) a
 | `draw_line(x1,y1,x2,y2,width,color)` | Wave crests, light rays, railings, outlines |
 | `draw_polygon(points,color)` | Tapered tower, lantern cap, the beam triangle, jagged rocks |
 
-Every tool validates its input: colors must be `#rrggbb`, polygons need at least 3 points, widths and radii must be at least 1, and coordinates must be numbers. Errors return `{"status": "error", "message": ...}`, so the model can correct itself instead of crashing the run. This happened in practice: the model tried `#ffff0044`, got the error and retried with `#ffff00`. Coordinates outside 0–199 are clipped. Docstrings describe the coordinate system because ADK sends them to the model as tool descriptions.
+Every tool validates its input: colors must be `#rrggbb` or `#rrggbbaa`, polygons need at least 3 points, widths and radii must be at least 1, and coordinates must be numbers. Errors return `{"status": "error", "message": ...}`, so the model can correct itself instead of crashing the run. Early logs had 49 rejected colors, and none of them was a wrong hex value: they were valid colors wrapped in literal quotes (`'"#FFFFFF"'`) or 8-digit colors asking for transparency. So the tools now strip surrounding quotes and accept `#rrggbbaa`, blending it onto the canvas (`ImageDraw.Draw(img, "RGBA")`). After that change there were no rejected colors, and the Painter used translucency on its own for the beam and foam. Coordinates outside 0–199 are clipped. Docstrings describe the coordinate system because ADK sends them to the model as tool descriptions.
 
 **Model.** Both agents share `LiteLlm(model="openai/<MODEL>", api_base=..., api_key=...)`, configured from environment variables. `RunConfig(max_llm_calls=1000)` guards against a runaway tool loop.
 

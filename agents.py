@@ -26,9 +26,14 @@ SUBJECT = (
 
 RUBRIC = """RUBRIC (each element scored 0-2: 2 = definition fully met, 1 = partly met, 0 = missing or wrong).
 The drawing is made only of flat-color shapes, so judge against what such shapes can do, but be strict:
-- tower: tapered tower, white with at least 3 red stripes, topped by a dark lantern cap
+- tower: tapered tower, white with at least 3 red stripes
+- cap: a black or very dark lantern cap (housing) at the top of the tower, wider than the top of the tower
+  and clearly bigger than the lamp, so dark shows above the lamp and on both sides of it; the lamp is
+  drawn on top of it (a dark shape no bigger than the lamp is a 1)
+- window: one small dark or lit-yellow window centered on the middle of the tower, about halfway up,
+  clearly narrower than the tower (near the top or the edge is a 1)
 - rocks: dark rocks under the tower built from several overlapping irregular shapes (not one block)
-- lamp: a bright yellow/white spot inside the lantern at the top of the tower
+- lamp: a bright yellow/white spot drawn on the cap at the top of the tower
 - beam: a yellow wedge that starts at the lamp and widens into the sky
 - sea: at least 6 wave or foam marks spread across the whole sea (3 lines is a 1)
 - sky: a sunset gradient of at least 4 distinct color bands from deep blue (top) to orange (horizon);
@@ -97,13 +102,20 @@ def save_history(callback_context: CallbackContext):
     return None
 
 
-def format_history(state) -> str:
+def _summary(text: str, with_elements: bool) -> str:
+    if with_elements:
+        return text
+    # The Critic must judge positions from the image, not from the Painter's coordinate labels.
+    return "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("ELEMENTS:")).strip()
+
+
+def format_history(state, with_elements: bool = True) -> str:
     history = state.get("history") or []
     if not history:
         return "No history yet."
     blocks = [
         f"--- Round {h['round']} ---\n"
-        f"Painter summary: {h['painter_summary']}\n"
+        f"Painter summary: {_summary(h['painter_summary'], with_elements)}\n"
         f"Critic scores: {h['scores']}\n"
         f"Critic feedback:\n{h['critique']}"
         for h in history
@@ -146,11 +158,11 @@ Your job this round:
 1. Look at the canvas image, the latest feedback and the history. Do not keep retrying an approach
    the history shows has already failed; try a different technique instead.
 2. Make ONE batch of roughly 3 to 15 tool calls that address the feedback (or, in round 1, lay down
-   the whole composition: sky, sea, rocks, tower, lamp, beam). Never resend the same calls.
+   the whole composition: sky, sea, rocks, tower, window, cap, lamp, beam). Never resend the same calls.
 3. Then stop calling tools and reply with:
    - one short paragraph summarizing what you changed, and
    - a final line starting with "ELEMENTS:" listing every element and its approximate coordinates, e.g.
-     ELEMENTS: TOWER x92-108 y60-140, stripes y60-75/90-105/120-140 | LAMP (100,55) r8 | BEAM (100,55)(199,30)(199,80) | ROCKS x60-140 y140-199 | SKY bands y0-80/80-95/95-110/110-120 | SEA y120-199
+     ELEMENTS: TOWER x92-108 y60-140, stripes y60-75/90-105/120-140 | WINDOW x97-103 y95-103 | CAP x84-116 y38-62 | LAMP (100,52) r6 | BEAM (100,52)(199,27)(199,77) | ROCKS x60-140 y140-199 | SKY bands y0-80/80-95/95-110/110-120 | SEA y120-199
 """
 
 
@@ -166,7 +178,7 @@ Coordinates for your suggestions: (0, 0) is the top-left corner, x to the right,
 
 {RUBRIC}
 
-{format_history(ctx.state)}
+{format_history(ctx.state, with_elements=False)}
 
 Be consistent: only change a score from the previous round if the image visibly changed in that area.
 Do not repeat a request that the history shows the Painter has already tried twice: either accept the
@@ -179,7 +191,7 @@ STOPPING RULE (you decide): call the exit_loop tool when EITHER
 Never stop while any element scores 0.
 
 Reply format. The first line is always:
-SCORES: tower=<0-2> rocks=<0-2> lamp=<0-2> beam=<0-2> sea=<0-2> sky=<0-2>
+SCORES: tower=<0-2> cap=<0-2> window=<0-2> rocks=<0-2> lamp=<0-2> beam=<0-2> sea=<0-2> sky=<0-2>
 
 If you stop: after the SCORES line write one sentence explaining why the drawing is done (all 2s, or
 plateau), then call exit_loop.

@@ -14,7 +14,7 @@ The system SHALL keep exactly one RGB canvas per run, 200 pixels wide and 200 pi
 - **THEN** the canvas is 200x200 and every pixel is white (255, 255, 255)
 
 ### Requirement: Multi-pixel drawing tools
-The Painter SHALL have at least three distinct drawing tools, each affecting many pixels per call: a filled rectangle, a filled ellipse, a line with a given thickness, and a filled polygon. Every tool SHALL take integer pixel coordinates and a color given as a hex string such as `#1e90ff`.
+The Painter SHALL have at least three distinct drawing tools, each affecting many pixels per call: a filled rectangle, a filled ellipse, a line with a given thickness, and a filled polygon. Every tool SHALL take integer pixel coordinates and a color given as a hex string, either `#rrggbb` such as `#1e90ff` or `#rrggbbaa` whose last two digits set opacity (`00` transparent, `ff` opaque). A translucent color SHALL blend with the pixels beneath it.
 
 #### Scenario: Rectangle fills its area
 - **WHEN** the Painter draws a rectangle from (10, 10) to (49, 29) with color `#ff0000`
@@ -28,12 +28,20 @@ The Painter SHALL have at least three distinct drawing tools, each affecting man
 - **WHEN** the Painter draws a line from (0, 100) to (199, 100) with width 5
 - **THEN** pixels at (50, 98) through (50, 102) take the line color
 
+#### Scenario: Translucent color blends
+- **WHEN** the Painter draws a rectangle with color `#ff000080` on the white canvas
+- **THEN** the pixels inside are a blend of red and white, about (255, 127, 127), not pure red
+
 ### Requirement: Tool input validation
-A drawing tool SHALL NOT crash the run on bad input. Invalid colors, non-numeric coordinates, polygons with fewer than three points, and non-positive line widths SHALL return an error message the model can read, and the canvas SHALL stay unchanged. Coordinates outside 0–199 SHALL be clipped to the canvas.
+A drawing tool SHALL NOT crash the run on bad input. Invalid colors, non-numeric coordinates, polygons with fewer than three points, and non-positive line widths SHALL return an error message the model can read, and the canvas SHALL stay unchanged. Coordinates outside 0–199 SHALL be clipped to the canvas. A color wrapped in quote characters or whitespace (for example `"#ffffff"`) SHALL be accepted as the color inside.
 
 #### Scenario: Bad color is rejected
 - **WHEN** the Painter calls a tool with color `blue-ish`
-- **THEN** the tool returns an error describing the expected hex format and the canvas does not change
+- **THEN** the tool returns an error describing both accepted formats (`#rrggbb`, `#rrggbbaa`) and the canvas does not change
+
+#### Scenario: Quoted color is accepted
+- **WHEN** the Painter calls a tool with color `"#FFFFFF"` (quotes included in the string)
+- **THEN** the tool draws in white and reports success
 
 #### Scenario: Out-of-bounds shape is clipped
 - **WHEN** the Painter draws a rectangle from (-50, 180) to (250, 260)
