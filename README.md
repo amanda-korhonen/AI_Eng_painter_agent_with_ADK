@@ -33,7 +33,9 @@ python test_canvas.py   # offline unit tests for the drawing tools
 python test_agents.py   # offline tests for the history, rubric and Critic view
 ```
 
-Outputs go to `output/`: `round_001.png`, `round_002.png`, … (one per round) and `conversation_log.txt` (the full Painter/Critic transcript, also printed to the console). Each new run deletes the previous run's `round_*.png` files so that the progression is never mixed with an older run. A round takes a few minutes with this model.
+Outputs go to `output/`: `round_001.png`, `round_002.png`, … (one per round) and `conversation_log.txt` (the full Painter/Critic transcript, also printed to the console). Each new run deletes the previous run's `round_*.png` files so that the progression is never mixed with an older run. A round takes a few minutes with this model. The images and logs of all 9 development runs are kept in `history_trial_run/` (see [Trial runs](#trial-runs)).
+
+The Gemma 4 model on Lehmus AI has since been shut off, so runs can no longer be repeated. The saved images and logs are the record of how the system behaved.
 
 ## Files
 
@@ -44,6 +46,7 @@ Outputs go to `output/`: `round_001.png`, `round_002.png`, … (one per round) a
 | `main.py` | Loads `.env`, makes one `Runner.run_async` call, logs every event |
 | `test_canvas.py` | Plain-assert tests for the canvas (also runs under pytest) |
 | `test_agents.py` | Plain-assert tests for the shared history, the instructions and the Critic's view (no network) |
+| `history_trial_run/` | Round images and conversation logs of every development run (`run1_*` … `run9_*`) |
 
 ## Design decisions
 
@@ -68,7 +71,7 @@ Outputs go to `output/`: `round_001.png`, `round_002.png`, … (one per round) a
 | `draw_line(x1,y1,x2,y2,width,color)` | Wave crests, light rays, railings, outlines |
 | `draw_polygon(points,color)` | Tapered tower, lantern cap, the beam triangle, jagged rocks |
 
-Every tool validates its input: colors must be `#rrggbb` or `#rrggbbaa`, polygons need at least 3 points, widths and radii must be at least 1, and coordinates must be numbers. Errors return `{"status": "error", "message": ...}`, so the model can correct itself instead of crashing the run. Early logs had 49 rejected colors, and none of them was a wrong hex value: they were valid colors wrapped in literal quotes (`'"#FFFFFF"'`) or 8-digit colors asking for transparency. So the tools now strip surrounding quotes and accept `#rrggbbaa`, blending it onto the canvas (`ImageDraw.Draw(img, "RGBA")`). After that change there were no rejected colors, and the Painter used translucency on its own for the beam and foam. Coordinates outside 0–199 are clipped. Docstrings describe the coordinate system because ADK sends them to the model as tool descriptions.
+Every tool validates its input: colors must be `#rrggbb` or `#rrggbbaa`, polygons need at least 3 points, widths and radii must be at least 1, and coordinates must be numbers. Errors return `{"status": "error", "message": ...}`, so the model can correct itself instead of crashing the run. Early logs (such as [run1](history_trial_run/run1_conversation_log.txt)) had 49 rejected colors, and none of them was a wrong hex value: they were valid colors wrapped in literal quotes (`'"#FFFFFF"'`) or 8-digit colors asking for transparency. So the tools now strip surrounding quotes and accept `#rrggbbaa`, blending it onto the canvas (`ImageDraw.Draw(img, "RGBA")`). After that change there were no rejected colors, and the Painter used translucency on its own for the beam and foam. Coordinates outside 0–199 are clipped. Docstrings describe the coordinate system because ADK sends them to the model as tool descriptions.
 
 **Model.** Both agents share `LiteLlm(model="openai/<MODEL>", api_base=..., api_key=...)`, configured from environment variables. `RunConfig(max_llm_calls=1000)` guards against a runaway tool loop.
 
@@ -91,13 +94,31 @@ Every tool validates its input: colors must be `#rrggbb` or `#rrggbbaa`, polygon
 
 The Critic starts every reply with `SCORES: tower= cap= window= rocks= lamp= beam= sea= sky=` and calls `exit_loop` when every element is 2, or when no score has improved for 2 rounds and every element is at least 1. There is deliberately no minimum number of rounds.
 
-Each rule exists because a trial run (kept locally, not committed) exposed a gap:
+Each rule exists because a trial run (see [Trial runs](#trial-runs)) exposed a gap:
 
-- **Loose criteria never stop.** In a 10-round trial with "stop when it looks good", the Critic never stopped. It asked for the same sky fix 5 times, and in round 5 the Painter painted a sky band over its own tower. This led to the rubric, the history and the plateau rule.
-- **Clauses are skipped, scored elements are not.** The cap and window began as clauses inside `tower`. In one run the Painter redrew the tower and lost both the lamp and the dark cap. The lamp, scored on its own, scored 0 and came back the next round. The cap was passed with tower=2 and never came back. Cap and window became separate elements.
-- **Size rules beat position words.** "A dark cap above the lamp" was satisfied by a dark box no taller than the lamp, and the Critic scored it 2 (its history said `CAP x88-112 y50-60`). The cap now has to be clearly bigger than the lamp, and the Critic no longer sees coordinate labels.
-- **"Irregular" needed an example of what is not.** Three stacked ellipses passed as "overlapping irregular shapes". Smooth ovals are now explicitly a 1.
-- **A translucent-beam rule was tried and dropped.** Requiring the sky to show through the beam made the Painter fix it by drawing another translucent wedge on top each round. The layers added up to an opaque olive wedge stuck at beam=1. The beam is back to "a yellow wedge".
+- **Loose criteria never stop.** In a 10-round trial with "stop when it looks good" (run1), the Critic never stopped. It asked for the same sky fix 5 times, and in round 5 the Painter painted a sky band over its own tower. This led to the rubric, the history and the plateau rule.
+- **Clauses are skipped, scored elements are not.** The cap and window began as clauses inside `tower`. In run4 the Painter redrew the tower and lost both the lamp and the dark cap. The lamp, scored on its own, scored 0 and came back the next round. The cap was passed with tower=2 and never came back. Cap and window became separate elements.
+- **Size rules beat position words.** "A dark cap above the lamp" was satisfied by a dark box no taller than the lamp (run5), and the Critic scored it 2 (its history said `CAP x88-112 y50-60`). The cap now has to be clearly bigger than the lamp, and the Critic no longer sees coordinate labels.
+- **"Irregular" needed an example of what is not.** Three stacked ellipses passed as "overlapping irregular shapes" (run6). Smooth ovals are now explicitly a 1.
+- **A translucent-beam rule was tried and dropped.** Requiring the sky to show through the beam (run7) made the Painter fix it by drawing another translucent wedge on top each round. The layers added up to an opaque olive wedge stuck at beam=1. The beam is back to "a yellow wedge".
+
+## Trial runs
+
+Every development run is saved in `history_trial_run/` as `runN_round_NNN.png` plus `runN_conversation_log.txt`. Run9 is the final run (the same files as `output/`).
+
+| Run | What was tested | Rounds | Outcome |
+|---|---|---|---|
+| run1 | Loose criteria ("stop when it looks good"), no history | 10 | Never stopped; repeated sky requests; tower painted over in round 5 |
+| run2 | Strict rubric (smoke test) | 2 | Stopped with all 2s |
+| run3 | Tolerant colors (quotes stripped, `#rrggbbaa` accepted) | 3 | Stopped with all 2s, no rejected colors |
+| run4 | First full run, 6 elements | 3 | Stopped, but the dark cap was lost in round 2 and never came back |
+| run5 | 8 elements (separate cap and window) | 2 | Stopped; a cap as small as the lamp scored 2 |
+| run6 | Bigger-cap rule, coordinate-free Critic history | 3 | Stopped; stacked ellipses passed as rocks |
+| run7 | Translucent-beam rule | 3 | No stop; stacked translucent wedges stuck at beam=1 (rule rolled back) |
+| run8 | Jagged-polygon rocks, beam back to "a yellow wedge" | 3 | No stop within 3 rounds (tower stayed at 1) |
+| run9 | Final rubric (this README) | 2 | Stopped with all 2s (the deliverable in `output/`) |
+
+The smoke test that led to `critic_view` (the Critic reading the Painter's summary) ran before runs were saved, so its images are not kept.
 
 ## Observations
 

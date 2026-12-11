@@ -43,7 +43,7 @@ All 23 tasks are done (`openspec instructions apply` reports `all_done`). The fi
 Rubric decisions since the first full run (user decisions): rocks must be jagged polygons, and smooth ovals score 1. The beam stays "a yellow wedge"; a translucent-beam rule was tried in `run7` and rolled back. The open cap question is closed: the cap was accepted as it is. Any rubric change goes into spec, design and tasks first, then `RUBRIC` in `agents.py` and `test_agents.py`. Save `output/` into `history_trial_run/runN_*` before each live run, because a run deletes it.
 
 Evidence for the README observations:
-- 10-round trial with the original loose criteria: the Critic never stopped, asked for the sky fix 5 times, and the Painter painted over its own tower in round 5. Saved in `history_trial_run/run1_*` (gitignored).
+- 10-round trial with the original loose criteria: the Critic never stopped, asked for the sky fix 5 times, and the Painter painted over its own tower in round 5. Saved in `history_trial_run/run1_*`.
 - Smoke test with the first rubric: stopped at round 2. The Critic had read the Painter's summary, which led to `critic_view`.
 - Smoke test with the strict rubric: round 1 scored tower 1, rocks 0, lamp 2, beam 2, sea 1, sky 2; round 2 scored all 2s and stopped. Saved in `history_trial_run/run2_*`. The first smoke test's images were overwritten and are gone; only its scores are recorded here.
 - Color errors: the trial logs had 49 rejected colors, none a wrong hex value. They were quoted strings (`'"#FFFFFF"'`) or 8-digit alpha colors. After 2.3 there were zero rejections and the Painter used alpha on its own (faint beam, translucent foam), which led to an olive-looking beam over the dark sky.
